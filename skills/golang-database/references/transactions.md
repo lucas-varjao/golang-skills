@@ -3,7 +3,7 @@
 ## Basic transaction pattern
 
 ```go
-tx, err := db.BeginTxx(ctx, nil) // default isolation (READ COMMITTED)
+tx, err := db.BeginTxx(ctx, nil) // the engine's default isolation
 if err != nil {
     return fmt.Errorf("beginning transaction: %w", err)
 }
@@ -26,11 +26,15 @@ tx, err := db.BeginTxx(ctx, &sql.TxOptions{
 
 | Level | Use when |
 | --- | --- |
-| `LevelReadCommitted` | Default — good for most operations |
+| `LevelReadCommitted` | Good for most operations |
 | `LevelRepeatableRead` | Need consistent reads within a transaction |
 | `LevelSerializable` | Financial operations, inventory, anything with strict consistency |
 
+The default differs by engine: READ COMMITTED on PostgreSQL, REPEATABLE READ on MySQL and MariaDB. SQLite has a single level, serializable, so there is nothing to set.
+
 ## SELECT FOR UPDATE — prevent race conditions
+
+PostgreSQL, MySQL and MariaDB:
 
 ```go
 var balance int
@@ -39,6 +43,8 @@ err := tx.GetContext(ctx, &balance, "SELECT balance FROM accounts WHERE id = $1 
 ```
 
 Use `FOR UPDATE` when you read a value, compute something from it, and then write it back. Without the lock, concurrent transactions can read stale data.
+
+SQLite has no `FOR UPDATE` and no row locks: one transaction writes at a time. A read-then-write transaction must take the write lock when it begins. Open the database with `_txlock=immediate` in the DSN (`modernc.org/sqlite` and `mattn/go-sqlite3` both accept it), so that `BeginTx` runs `BEGIN IMMEDIATE`. A transaction that starts as a reader and writes later fails with `SQLITE_BUSY` when another connection committed in between.
 
 ## Locking variants
 

@@ -180,7 +180,7 @@ SELECT * FROM events WHERE created_at > $1 ORDER BY created_at LIMIT 100
 
 ## Indexing Strategy
 
-**Never create or drop indexes yourself.** Index changes affect production query performance and write throughput. Always suggest to the developer and let them decide.
+**Change indexes only through a migration, never with DDL run directly against a database.** Index changes affect production query performance and write throughput, so each one needs evidence: the query plan, scan counts, table size. When the task did not ask for a schema change, report the finding with that evidence instead of adding the migration.
 
 ### Use SQL MCP to check existing indexes
 
@@ -213,7 +213,7 @@ ORDER BY idx_scan;
 - Indexes on write-heavy tables that slow down INSERT/UPDATE/DELETE
 - Wide composite indexes where a narrower one would suffice
 
-Always present findings as suggestions with data (scan counts, table size), never execute DDL yourself.
+Present every finding with its data (scan counts, table size), and never execute DDL directly against a database.
 
 ## Query Performance Tips
 
@@ -222,13 +222,13 @@ Always present findings as suggestions with data (scan counts, table size), neve
 - **Use `LIMIT`** for pagination, always with an `ORDER BY`
 - **Prefer `EXISTS` over `COUNT`** for existence checks — `EXISTS` stops at the first match
 - **Avoid N+1 queries** — use `JOIN` or batch `WHERE id IN (...)` instead of querying in a loop
-- **Suggest improvements, never execute them** — performance changes (indexes, query rewrites, configuration) need human review in context of production data and workload patterns
+- **Back every performance change with evidence** — an index, a query rewrite, or a configuration change needs review in the context of production data and workload patterns, so it ships with the plan or timing that justifies it
 
 **Rules:**
 
 - Batch operations SHOULD use 100–1,000 rows per batch — adjust based on row size and database load.
 - Cursor-based pagination MUST replace `OFFSET` for large datasets — the cursor column MUST be chosen based on actual indexes (e.g., `created_at`, `user_id`).
-- NEVER create indexes blindly — check existing indexes, measure with `EXPLAIN ANALYZE`, and present findings as suggestions.
+- NEVER create indexes blindly — check existing indexes, measure with `EXPLAIN ANALYZE`, and ship the index as a migration with that evidence, or report it when the task did not ask for a schema change.
 - N+1 queries MUST be eliminated — use `JOIN` or batch `WHERE id IN (...)`.
 
 → See `lucas-varjao/golang-skills@golang-observability` skill for database metrics and query monitoring.

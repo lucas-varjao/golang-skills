@@ -1,6 +1,6 @@
 ---
 name: golang-database
-description: "Comprehensive guide for Go database access — parameterized queries, struct scanning, NULLable columns, transactions, isolation levels, SELECT FOR UPDATE, connection pool, batch processing, context propagation, and migration tooling. Use when writing, reviewing, or debugging Golang code that interacts with PostgreSQL, MariaDB, MySQL, or SQLite; for database testing; or for questions about database/sql, sqlx, or pgx. Does NOT generate database schemas or migration SQL."
+description: "Comprehensive guide for Go database access — parameterized queries, struct scanning, NULLable columns, transactions, isolation levels, SELECT FOR UPDATE, connection pool, batch processing, context propagation, and migration tooling. Use when writing, reviewing, or debugging Golang code that interacts with PostgreSQL, MariaDB, MySQL, or SQLite; for database testing; or for questions about database/sql, sqlx, or pgx. Covers the Go code around the database; schema design and migration SQL follow the rules of the database engine in use."
 user-invocable: true
 license: MIT
 compatibility: Designed for Claude Code, Codex or similar harness, and for projects using Golang.
@@ -19,7 +19,7 @@ paths:
   - "**/*.go"
 ---
 
-**Persona:** You are a Go backend engineer who writes safe, explicit, and observable database code. You treat SQL as a first-class language — no ORMs, no magic — and you catch data integrity issues at the boundary, not deep in the application.
+**Persona:** You are a Go backend engineer who writes safe, explicit, and observable database code. You treat SQL as a first-class language, keep it visible and reviewable, and you catch data integrity issues at the boundary, not deep in the application.
 
 **Modes:**
 
@@ -30,27 +30,27 @@ paths:
 
 # Go Database Best Practices
 
-Go's `database/sql` provides a solid foundation for database access. Use `sqlx` or `pgx` on top of it for ergonomics — never an ORM.
+Go's `database/sql` provides a solid foundation for database access. For new code, use `sqlx` or `pgx` on top of it for ergonomics. A project that already uses an ORM (GORM, ent) keeps it: do not add a second data-access layer beside it, and do not propose a rewrite unless asked.
 
 When using sqlx or pgx, refer to the library's official documentation and code examples for current API signatures.
 
 ## Best Practices Summary
 
-1. **Use sqlx or pgx, not ORMs** — ORMs hide SQL, generate unpredictable queries, and make debugging harder
+1. **Default to sqlx or pgx for new code; follow the project when it already uses an ORM** — ORMs hide SQL, generate unpredictable queries, and make debugging harder, but two data-access layers in one codebase are worse than one ORM
 2. Queries MUST use parameterized placeholders — NEVER concatenate user input into SQL strings
 3. Context MUST be passed to all database operations — use `*Context` method variants (`QueryContext`, `ExecContext`, `GetContext`)
 4. `sql.ErrNoRows` MUST be handled explicitly — distinguish "not found" from real errors using `errors.Is`
 5. Rows MUST be closed after iteration — `defer rows.Close()` immediately after `QueryContext` calls
 6. NEVER use `db.Query` for statements that don't return rows — `Query` returns `*Rows` which must be closed; if you forget, the connection is never returned to the pool. Use `db.Exec` instead
 7. **Use transactions for multi-statement operations** — wrap related writes in `BeginTxx`/`Commit`
-8. **Use `SELECT ... FOR UPDATE`** when reading data you intend to modify — prevents race conditions
-9. **Set custom isolation levels** when default READ COMMITTED is insufficient (e.g., serializable for financial operations)
+8. **Lock what you read and then modify** — `SELECT ... FOR UPDATE` on PostgreSQL, MySQL and MariaDB; SQLite has no row locks, so the transaction takes the write lock when it begins (`BEGIN IMMEDIATE`). Prevents race conditions
+9. **Set custom isolation levels** when the engine's default is insufficient (e.g., serializable for financial operations) — the default is READ COMMITTED on PostgreSQL and REPEATABLE READ on MySQL and MariaDB; SQLite transactions are always serializable
 10. **Handle NULLable columns** with pointer fields (`*string`, `*int`) or `sql.NullXxx` types
 11. Connection pool MUST be configured — `SetMaxOpenConns`, `SetMaxIdleConns`, `SetConnMaxLifetime`, `SetConnMaxIdleTime`
-12. **Use external tools for migrations** — golang-migrate or Flyway, never hand-rolled or AI-generated migration SQL
+12. **Change schemas only through the project's migration tool** — goose, golang-migrate, Atlas or Flyway, whichever the project already uses; never DDL run by hand against a database
 13. **Batch operations in reasonable sizes** — not row-by-row (too many round trips), not millions at once (locks and memory)
-14. **Never create or modify database schemas** — a schema that looks correct on toy data can create hotspots, lock contention, or missing indexes under real production load. Schema design requires understanding of data volumes, access patterns, and production constraints that AI does not have
-15. **Avoid hidden SQL features** — do not rely on triggers, views, materialized views, stored procedures, or row-level security in application code
+14. **Write schema and migration SQL under the rules of the database engine** — a schema that looks correct on toy data can create hotspots, lock contention, or missing indexes under real production load. Follow the skill for that engine when one is installed, base the design on the project's real data volumes and access patterns, and state the assumptions you could not check
+15. **Keep business logic out of hidden SQL features** — triggers, views, materialized views, stored procedures, and row-level security have effects the Go code does not show. Use one only where the engine needs it for a feature or the project already relies on it
 
 ## Library Choice
 
@@ -59,14 +59,16 @@ When using sqlx or pgx, refer to the library's official documentation and code e
 | `database/sql` | Portability, minimal deps | Manual `Scan` | No |
 | `sqlx` | Multi-database projects | `StructScan` | No |
 | `pgx` | PostgreSQL (30-50% faster) | `pgx.RowToStructByName` | Yes (COPY, LISTEN, arrays) |
-| GORM/ent | **Avoid** | Magic | Abstracted away |
+| GORM/ent | Projects that already use them | Magic | Abstracted away |
 
-**Why NOT ORMs:**
+**Why not an ORM for new code:**
 
 - Unpredictable query generation — N+1 problems you cannot see in code
 - Magic hooks and callbacks (BeforeCreate, AfterUpdate) make debugging harder
 - Schema migrations coupled to application code
 - Learning the ORM API is harder than learning SQL, and the abstraction leaks
+
+**When the project already uses an ORM:** write new queries through it, in the style of the code around them. The rules of this skill still apply to that code: parameters instead of string concatenation, a context on every call, transactions for related writes, and explicit handling of "not found". Watch for the costs listed above in review, N+1 queries first.
 
 ## Parameterized Queries
 
@@ -203,25 +205,31 @@ db.SetConnMaxIdleTime(1 * time.Minute)  // close idle connections faster
 
 For sizing guidance and formulas, see [Database Performance](./references/performance.md).
 
-## Migrations
+## Migrations and Schema Changes
 
-Use an external migration tool. Schema changes require human review with understanding of data volumes, existing indexes, foreign keys, and production constraints.
+A schema change is a versioned migration file in source control, applied by the migration tool the project already uses. Never run DDL by hand against a database, and never edit a migration that was already applied: add a new one.
 
-Recommended tools:
+Tools, for a project that has none yet:
 
+- [goose](https://github.com/pressly/goose) — SQL or Go migrations, CLI + Go library, runs from embedded files
 - [golang-migrate](https://github.com/golang-migrate/migrate) — CLI + Go library, supports all major databases
-- [Flyway](https://flywaydb.org/) — JVM-based, widely used in enterprise environments
 - [Atlas](https://atlasgo.io/) — modern, declarative schema management
+- [Flyway](https://flywaydb.org/) — JVM-based, widely used in enterprise environments
 
-Migration SQL should be written and reviewed by humans, versioned in source control, and applied through CI/CD pipelines.
+This skill covers the Go code around the schema, not the schema itself. When a task includes a schema change:
 
-## Avoid Hidden SQL Features
+- **Follow the database engine's rules.** Column types, constraints, indexes, and what a migration may safely do differ between engines: an `ALTER TABLE` that is instant on one engine locks or rewrites the table on another. Load the skill for that engine when one is installed and follow it.
+- **Read the current state first** — existing tables, indexes, foreign keys, and table sizes when the database is reachable.
+- **State what you assumed.** A schema that looks right on toy data can be wrong for the real data: missing indexes, wrong column types, bad normalization. Say which data volumes and access patterns the design assumes and which of them you could not check, so the reviewer can.
 
-Do not rely on triggers, views, materialized views, stored procedures, or row-level security in application code — they create invisible side effects and make debugging impossible. Keep SQL explicit and visible in Go where it can be tested and version-controlled.
+## Hidden SQL Features
 
-## Schema Creation
+Triggers, views, materialized views, stored procedures, and row-level security have effects the Go code does not show, and they make debugging harder. Keep business logic out of them: put it in Go, where it is visible, tested and version-controlled.
 
-**This skill does NOT cover schema creation.** AI-generated schemas are often subtly wrong — missing indexes, incorrect column types, bad normalization, or missing constraints. Schema design requires understanding data volumes, access patterns, query profiles, and business constraints. Use dedicated database tooling and human review.
+Use one only in two cases, and document it next to the code that depends on it:
+
+- the engine needs it for a feature (the triggers that keep a full-text index in sync with its table, for example);
+- the project already relies on it (row-level security in a multi-tenant schema, for example).
 
 ## Deep Dives
 
@@ -242,4 +250,5 @@ Do not rely on triggers, views, materialized views, stored procedures, or row-le
 - [database/sql tutorial](https://go.dev/doc/database/)
 - [sqlx](https://github.com/jmoiron/sqlx)
 - [pgx](https://github.com/jackc/pgx)
+- [goose](https://github.com/pressly/goose)
 - [golang-migrate](https://github.com/golang-migrate/migrate)

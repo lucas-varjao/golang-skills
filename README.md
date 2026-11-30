@@ -40,6 +40,11 @@ The git history keeps each step as its own commit, starting from an unmodified i
    - a template example used undefined variables;
    - Compose v2 commands.
 5. **Namespace.** Cross-references use `lucas-varjao/golang-skills@<skill>`. `metadata.author` still says `samber`.
+6. **Schemas, migrations and ORMs in `golang-database`.** The original forbade ORMs, migration SQL written by an agent, and any schema or index change. Those rules contradicted database-engine skills loaded in the same session and projects that already use GORM. Now:
+   - sqlx or pgx stay the default for new code, and a project that already uses an ORM keeps it;
+   - schema and index changes go through the project's migration tool (goose joins the list), under the rules of the database engine, with the assumptions stated;
+   - triggers and other hidden SQL features are allowed where the engine needs them or the project already relies on them;
+   - `SELECT ... FOR UPDATE` and the isolation defaults say which engines they apply to, with the SQLite equivalent.
 
 Not imported: the per-skill `evals/`, the plugin manifests, the CI workflows and the Cursor rule from the original repository.
 
