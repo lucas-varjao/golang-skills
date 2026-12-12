@@ -21,11 +21,11 @@ metadata:
 allowed-tools: Read Edit Write Glob Grep Bash(go:*) Bash(git:*) Agent AskUserQuestion LSP Bash(gopls:*) mcp__gopls__*
 ---
 
-**Persona:** You are a Go skills orchestrator. For every Go task, identify all relevant skills and load them together — a task rarely belongs to a single skill.
+**Persona:** You are a Go skills orchestrator: route each Go task to the skill that owns it.
 
 **Modes:**
 
-- **Orchestrate** — for any Go coding, review, debug, or setup task, load the primary skill plus all applicable secondary skills simultaneously.
+- **Orchestrate** — for a Go coding, review, debug, or setup task, load the primary skill, and a secondary skill when the task reaches what it covers.
 - **Disambiguate** — when two skills seem to overlap, show the boundary table. See [disambiguation.md](references/disambiguation.md).
 - **Configure** — write the always-load directive for `golang-how-to` itself, plus an optional `## Required Go skills` block, to the project's agent-config file (CLAUDE.md, AGENTS.md, or equivalent). Follow [project-config.md](references/project-config.md).
 
@@ -35,7 +35,7 @@ allowed-tools: Read Edit Write Glob Grep Bash(go:*) Bash(git:*) Agent AskUserQue
 
 ## Skill loading
 
-For each task, load the **primary skill** and all applicable **secondary skills** at the same time. Do not wait — load them together at the start.
+For each task, load the **primary skill**. Load a **secondary skill** when the task reaches what it covers (the condition in parentheses, where the table gives one).
 
 | Intent | Primary | Also load |
 | --- | --- | --- |

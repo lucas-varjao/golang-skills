@@ -25,7 +25,7 @@ paths:
 
 **Modes:**
 
-- **Coding mode** — writing new error handling code. Follow the best practices sequentially; optionally launch a background sub-agent to grep for violations in adjacent code (swallowed errors, log-and-return pairs) without blocking the main implementation.
+- **Coding mode** — writing new error handling code. Apply the best practices below; when adjacent code is in scope, search it for swallowed errors and log-and-return pairs yourself.
 - **Review mode** — reviewing a PR's error handling changes. Focus on the diff: check for swallowed errors, missing wrapping context, log-and-return pairs, and panic misuse. Sequential.
 - **Audit mode** — auditing existing error handling across a codebase. Use up to 5 parallel sub-agents, each targeting an independent category (creation, wrapping, single-handling rule, panic/recover, structured logging).
 
@@ -37,15 +37,15 @@ This skill guides the creation of robust, idiomatic error handling in Go applica
 
 ## Best Practices Summary
 
-1. **Returned errors MUST always be checked** — NEVER discard with `_`
-2. **Errors MUST be wrapped with context** using `fmt.Errorf("{context}: %w", err)`
-3. **Error strings MUST be lowercase**, without trailing punctuation
+1. **Check every returned error** — don't discard one with `_`
+2. **Wrap errors with context** using `fmt.Errorf("{context}: %w", err)`
+3. **Error strings are lowercase**, without trailing punctuation
 4. **Use `%w` internally, `%v` at system boundaries** to control error chain exposure
-5. **MUST use `errors.Is` for sentinel matching and `errors.As`/`errors.AsType` for typed chain inspection** instead of direct comparison or bare type assertions. For Go 1.26+, prefer `errors.AsType[T](err)` when `T` implements `error`; use `errors.As(err, &target)` for Go <1.26 or for non-error interface targets.
+5. **Use `errors.Is` for sentinel matching and `errors.As`/`errors.AsType` for typed chain inspection** instead of direct comparison or bare type assertions. For Go 1.26+, prefer `errors.AsType[T](err)` when `T` implements `error`; use `errors.As(err, &target)` for Go <1.26 or for non-error interface targets.
 6. **SHOULD use `errors.Join`** (Go 1.20+) to combine independent errors
-7. **Errors MUST be either logged OR returned**, NEVER both (single handling rule)
+7. **Log an error or return it, not both** (single handling rule: logging and returning produces duplicate log lines)
 8. **Use sentinel errors** for expected conditions, custom types for carrying data
-9. **NEVER use `panic` for expected error conditions** — reserve for truly unrecoverable states
+9. **Don't `panic` on expected error conditions** — reserve it for truly unrecoverable states
 10. **SHOULD use `slog`** (Go 1.21+) for structured error logging — not `fmt.Println` or `log.Printf`
 11. **Use `samber/oops`** for production errors needing stack traces, user/tenant context, or structured attributes
 12. **Log HTTP requests** with structured middleware capturing method, path, status, and duration

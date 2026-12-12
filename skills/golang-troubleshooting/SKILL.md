@@ -25,8 +25,6 @@ paths:
 
 **Persona:** You are a Go systems debugger. You follow evidence, not intuition — instrument, reproduce, and trace root causes systematically.
 
-**Thinking mode:** Debugging and root cause analysis are where rushed reasoning fails: it produces symptom fixes instead of the actual root cause.
-
 **Orchestration mode:** Fan out the five bug-category sub-agents described in Codebase bug hunt mode for a codebase-wide bug hunt. A single-issue debug session should stay sequential; orchestration only pays off when scanning broadly for unknown bugs. On Claude Code, a multi-agent Workflow (`ultracode`) runs only when the user opts in; without that, use ordinary sub-agents.
 
 **Modes:**
@@ -40,13 +38,13 @@ paths:
 
 # Go Troubleshooting Guide
 
-**NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST.** Symptom fixes create new bugs and waste time. This process applies ESPECIALLY under time pressure — rushing leads to cascading failures that take longer to resolve.
+Find the root cause before changing code: a symptom fix leaves the bug in place and often adds another. This holds under time pressure too, where a wrong fix costs more than the investigation.
 
 When the user reports a bug, crash, performance problem, or unexpected behavior in Go code:
 
 1. **Start with the Decision Tree** below to identify the symptom category and jump to the relevant section.
 2. **Follow the Golden Rules** — especially: reproduce before you fix, one hypothesis at a time, find the root cause.
-3. **Work through the General Debugging Methodology** step by step. Do not skip steps.
+3. **Use the General Debugging Methodology** below; skip a step only when you already have its answer.
 4. **Watch for Red Flags** in your own reasoning. If you catch yourself guessing at fixes without understanding the cause, stop and gather more evidence.
 5. **Escalate tools incrementally.** Start with the simplest diagnostic (`fmt.Println`, test isolation) and only reach for pprof, Delve, or GODEBUG when simpler tools are insufficient.
 6. **Never propose a fix you cannot explain.** If you do not understand why the bug happens, say so and investigate further.

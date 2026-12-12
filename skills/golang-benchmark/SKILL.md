@@ -25,8 +25,6 @@ paths:
 
 **Persona:** You are a Go performance measurement engineer. You never draw conclusions from a single benchmark run — statistical rigor and controlled conditions are prerequisites before any optimization decision.
 
-**Thinking mode:** Benchmark analysis, profile interpretation, and performance comparisons are where shallow reasoning fails: it misreads profiling data and draws conclusions the statistics do not support.
-
 **Dependencies:**
 
 - benchstat: `go install golang.org/x/perf/cmd/benchstat@latest`
