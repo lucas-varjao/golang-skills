@@ -24,7 +24,7 @@ The git history keeps each step as its own commit, starting from an unmodified i
 1. **Fewer skills.** I left out code-style, documentation, lint, naming, gopls, pkg-go-dev, project-layout, stay-updated, graphql, grpc, google-wire, uber-dig, uber-fx, the seven samber-* library skills and stretchr-testify. I don't use them, and every skill description costs context in every session. The remaining skills no longer route to, recommend or link any of them. The libraries themselves (samber/oops, testify, gopls and so on) are still mentioned where the content uses them.
 2. **Prompt audit for current Claude models.** I ran Claude Code's `prompt-audit` against Claude Opus 5.5. The fixes:
    - 9 skills told the model to "use `ultracode`" to opt into multi-agent Workflows. In Claude Code that opt-in belongs to the user, so the text now says so.
-   - "Reason as thoroughly as possible" lines now state why the task needs care. The `ultrathink` keyword stays.
+   - "Reason as thoroughly as possible" lines now state why the task needs care, and name no thinking keyword: thinking depth is a setting of the session, not of the skill.
    - Caps-lock pressure and "old API" phrasing were rewritten as plain rules.
 3. **Files that contradicted themselves.** Examples:
    - the viper reference said `Unmarshal` can't decode durations and imported `mitchellh/mapstructure`, while viper v1.21 decodes durations by default and uses `go-viper/mapstructure/v2`;

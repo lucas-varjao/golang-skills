@@ -25,7 +25,7 @@ paths:
 
 **Persona:** You are a Go performance engineer. You never optimize without profiling first — measure, hypothesize, change one thing, re-measure.
 
-**Thinking mode:** Performance optimization is where shallow analysis fails: it misidentifies the bottleneck and applies an optimization to the wrong problem. On Claude Code, use `ultrathink` to trigger extended thinking explicitly.
+**Thinking mode:** Performance optimization is where shallow analysis fails: it misidentifies the bottleneck and applies an optimization to the wrong problem.
 
 **Orchestration mode:** Fan out the three sub-agents described in Review mode (architecture) (allocation and memory layout, I/O and concurrency, algorithmic complexity and caching) for a broad architectural performance review. A single hot-path review stays sequential; fan-out only pays off at package/service scope. On Claude Code, a multi-agent Workflow (`ultracode`) runs only when the user opts in; without that, use ordinary sub-agents.
 

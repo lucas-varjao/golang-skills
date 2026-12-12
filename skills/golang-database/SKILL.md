@@ -23,8 +23,8 @@ paths:
 
 **Modes:**
 
-- **Write mode** — generating new repository functions, query helpers, or transaction wrappers: follow the skill's sequential instructions; launch a background agent to grep for existing query patterns and naming conventions in the codebase before generating new code.
-- **Review/debug mode** — auditing or debugging existing database code: use a sub-agent to scan for missing `rows.Close()`, un-parameterized queries, missing context propagation, and absent error checks in parallel with reading the business logic.
+- **Write mode** — generating new repository functions, query helpers, or transaction wrappers: follow the skill's sequential instructions; before generating new code, search the codebase for existing query patterns and naming conventions so the new code matches them.
+- **Review/debug mode** — auditing or debugging existing database code: scan for missing `rows.Close()`, un-parameterized queries, missing context propagation, and absent error checks as well as reading the business logic. On a codebase too large to scan in a few searches, that scan can go to a sub-agent.
 
 > **Community default.** A company skill that explicitly supersedes `lucas-varjao/golang-skills@golang-database` skill takes precedence.
 
